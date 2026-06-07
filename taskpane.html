@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ma Boîte à outils</title>
+
+  <!-- Office.js — obligatoire pour tout complément Office -->
+  <script type="text/javascript" src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+
+  <link rel="stylesheet" href="taskpane.css" />
+</head>
+<body>
+  <header class="header">
+    <h1>Ma Boîte à outils</h1>
+    <p class="subtitle">Outils perso pour tes présentations à l'étranger</p>
+  </header>
+
+  <main id="app" class="hidden">
+
+    <!--
+      ===========================================================
+      OUTIL 1 — Forme → Zone d'image
+      ===========================================================
+      Chaque outil vit dans sa propre <section class="tool">.
+      Pour ajouter un nouvel outil plus tard :
+        1. Duplique une section ci-dessous, change ses textes/IDs
+        2. Ajoute la logique correspondante dans taskpane.js
+           (suis le même schéma : un bloc clairement délimité,
+           une fonction d'init appelée depuis Office.onReady)
+    -->
+    <section class="tool" id="tool-shape-to-image">
+      <h2>1. Forme → Zone d'image</h2>
+      <p class="tool-help">
+        Sélectionne une ou plusieurs formes sur le diapo, choisis une image,
+        puis clique sur le bouton : l'image vient remplir exactement le
+        contour de chaque forme sélectionnée.
+      </p>
+
+      <label class="file-picker" for="shape-image-input">
+        <span id="shape-image-filename">Choisir une image…</span>
+        <input type="file" id="shape-image-input" accept="image/png, image/jpeg, image/gif" />
+      </label>
+
+      <button id="apply-image-btn" class="primary-btn" disabled>
+        Remplir la/les forme(s) sélectionnée(s)
+      </button>
+
+      <p id="shape-image-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <!--
+    Exemple pour un futur outil (à dupliquer/adapter) :
+
+    <section class="tool" id="tool-mon-nouvel-outil">
+      <h2>2. Mon nouvel outil</h2>
+      <p class="tool-help">Description de ce que fait l'outil.</p>
+      <button id="mon-nouvel-outil-btn" class="primary-btn">Lancer</button>
+      <p id="mon-nouvel-outil-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+    -->
+
+  </main>
+
+  <p id="load-message" class="status">Chargement d'Office.js…</p>
+
+  <script type="text/javascript" src="taskpane.js"></script>
+</body>
+</html>
