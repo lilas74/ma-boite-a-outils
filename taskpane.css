@@ -89,6 +89,106 @@ body {
   overflow: hidden;
 }
 
+.or-separator {
+  text-align: center;
+  font-size: 11px;
+  color: #8a8a8a;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 6px 0;
+}
+
+.url-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.url-row input[type="url"] {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #c8c8c8;
+  border-radius: 4px;
+  font-size: 12.5px;
+  font-family: inherit;
+}
+
+.secondary-btn {
+  padding: 8px 14px;
+  border: 1px solid #6264a7;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #6264a7;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.secondary-btn:hover:not(:disabled) {
+  background: #f3f3fb;
+}
+
+.secondary-btn:disabled {
+  color: #b0b0b0;
+  border-color: #d8d8d8;
+  cursor: not-allowed;
+}
+
+.paste-zone {
+  border: 1px dashed #b0b0b0;
+  border-radius: 4px;
+  padding: 14px 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #616161;
+  text-align: center;
+  cursor: text;
+  background: #fafafa;
+}
+
+.paste-zone:focus {
+  outline: none;
+  border-color: #6264a7;
+  background: #f3f3fb;
+  color: #424242;
+}
+
+/* Aperçu de l'image sélectionnée, masqué tant qu'aucune image n'est choisie
+   (cf. la classe .hidden ajoutée/retirée dynamiquement en JS) */
+.image-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 12px;
+  padding: 8px 10px;
+  border: 1px solid #e1e1e1;
+  border-radius: 4px;
+  background: #fafafa;
+}
+
+.image-preview.hidden {
+  display: none !important;
+}
+
+.image-preview img {
+  flex: 0 0 auto;
+  max-width: 56px;
+  max-height: 56px;
+  border-radius: 3px;
+  border: 1px solid #d0d0d0;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.image-preview span {
+  font-size: 12px;
+  color: #424242;
+  word-break: break-all;
+}
+
 .primary-btn {
   display: inline-block;
   width: 100%;

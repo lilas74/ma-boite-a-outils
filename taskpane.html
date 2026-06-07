@@ -33,15 +33,39 @@
     <section class="tool" id="tool-shape-to-image">
       <h2>1. Forme → Zone d'image</h2>
       <p class="tool-help">
-        Sélectionne une ou plusieurs formes sur le diapo, choisis une image,
-        puis clique sur le bouton : l'image vient remplir exactement le
-        contour de chaque forme sélectionnée.
+        Sélectionne une ou plusieurs formes sur le diapo, fournis une image
+        — depuis un fichier, une URL ou un copier-coller — puis clique sur
+        le bouton : l'image vient remplir exactement le contour de chaque
+        forme sélectionnée.
       </p>
 
+      <!-- Source 1 : fichier existant sur le disque -->
       <label class="file-picker" for="shape-image-input">
-        <span id="shape-image-filename">Choisir une image…</span>
-        <input type="file" id="shape-image-input" accept="image/png, image/jpeg, image/gif" />
+        <span id="shape-image-filename">Choisir un fichier image…</span>
+        <input type="file" id="shape-image-input" accept="image/png, image/jpeg, image/gif, image/bmp" />
       </label>
+
+      <p class="or-separator">ou</p>
+
+      <!-- Source 2 : URL internet (téléchargée à la volée) -->
+      <div class="url-row">
+        <input type="url" id="shape-image-url" placeholder="Coller l'URL d'une image (https://…)" />
+        <button id="shape-image-url-btn" class="secondary-btn" type="button">Charger</button>
+      </div>
+
+      <p class="or-separator">ou</p>
+
+      <!-- Source 3 : copier-coller (image copiée depuis le web, une autre appli, etc.) -->
+      <div class="paste-zone" id="shape-image-paste-zone" tabindex="0">
+        Clique ici puis fais <strong>Ctrl+V</strong> (ou <strong>Cmd+V</strong>)
+        pour coller une image copiée ailleurs (navigateur, Photos, etc.).
+      </div>
+
+      <!-- Aperçu de l'image actuellement sélectionnée, quelle que soit sa source -->
+      <div class="image-preview hidden" id="shape-image-preview-wrap">
+        <img id="shape-image-preview" alt="Aperçu de l'image sélectionnée" />
+        <span id="shape-image-preview-label"></span>
+      </div>
 
       <button id="apply-image-btn" class="primary-btn" disabled>
         Remplir la/les forme(s) sélectionnée(s)

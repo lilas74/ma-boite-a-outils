@@ -40,38 +40,155 @@ Office.onReady((info) => {
 function initShapeToImageTool() {
   const fileInput = document.getElementById("shape-image-input");
   const fileNameLabel = document.getElementById("shape-image-filename");
+  const urlInput = document.getElementById("shape-image-url");
+  const urlBtn = document.getElementById("shape-image-url-btn");
+  const pasteZone = document.getElementById("shape-image-paste-zone");
+  const previewWrap = document.getElementById("shape-image-preview-wrap");
+  const previewImg = document.getElementById("shape-image-preview");
+  const previewLabel = document.getElementById("shape-image-preview-label");
   const applyBtn = document.getElementById("apply-image-btn");
   const statusEl = document.getElementById("shape-image-status");
 
-  // Image choisie, conservée en base64 (sans le préfixe "data:image/...;base64,")
+  // Image actuellement sélectionnée, en base64 SANS préfixe "data:...;base64,"
+  // — c'est la forme attendue par shape.fill.setImage().
   let selectedImageBase64 = null;
 
-  fileInput.addEventListener("change", () => {
-    const file = fileInput.files && fileInput.files[0];
-    selectedImageBase64 = null;
-    applyBtn.disabled = true;
-    setStatus(statusEl, "", "");
+  // ------------------------------------------------------------------
+  // Utilitaires partagés par les trois sources d'image ci-dessous
+  // ------------------------------------------------------------------
 
+  // Lit un Blob/File et résout sa "data URL" complète
+  // (ex: "data:image/png;base64,iVBORw0KG...") — on garde le préfixe ici
+  // pour que l'aperçu <img> affiche le bon type d'image.
+  function readBlobAsDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("Lecture du fichier impossible"));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function base64FromDataUrl(dataUrl) {
+    const commaIndex = dataUrl.indexOf(",");
+    return dataUrl.substring(commaIndex + 1);
+  }
+
+  // Mémorise l'image choisie (quelle que soit sa source) et met à jour
+  // l'aperçu + active le bouton "Remplir".
+  function useImage(dataUrl, label) {
+    selectedImageBase64 = base64FromDataUrl(dataUrl);
+    previewImg.src = dataUrl;
+    previewLabel.textContent = label;
+    previewWrap.classList.remove("hidden");
+    applyBtn.disabled = false;
+    setStatus(statusEl, "", "");
+  }
+
+  // ------------------------------------------------------------------
+  // Source 1 — fichier existant sur le disque
+  // ------------------------------------------------------------------
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files && fileInput.files[0];
     if (!file) {
-      fileNameLabel.textContent = "Choisir une image…";
+      fileNameLabel.textContent = "Choisir un fichier image…";
+      return;
+    }
+    fileNameLabel.textContent = file.name;
+    try {
+      const dataUrl = await readBlobAsDataUrl(file);
+      useImage(dataUrl, file.name);
+    } catch (e) {
+      setStatus(statusEl, "Impossible de lire ce fichier image.", "error");
+    }
+  });
+
+  // ------------------------------------------------------------------
+  // Source 2 — URL internet (téléchargée côté navigateur)
+  //
+  // Limite connue : certains sites n'autorisent pas qu'on récupère leurs
+  // images depuis un autre site (restriction CORS). Dans ce cas, on
+  // suggère le copier-coller (source 3), qui contourne le problème
+  // puisque c'est le système d'exploitation qui gère le transfert.
+  // ------------------------------------------------------------------
+  urlBtn.addEventListener("click", async () => {
+    const url = urlInput.value.trim();
+    if (!url) {
+      setStatus(statusEl, "Colle d'abord l'URL d'une image.", "error");
       return;
     }
 
-    fileNameLabel.textContent = file.name;
+    urlBtn.disabled = true;
+    setStatus(statusEl, "Téléchargement de l'image…", "");
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      // reader.result ressemble à "data:image/png;base64,iVBORw0KG..."
-      const commaIndex = reader.result.indexOf(",");
-      selectedImageBase64 = reader.result.substring(commaIndex + 1);
-      applyBtn.disabled = false;
-    };
-    reader.onerror = () => {
-      setStatus(statusEl, "Impossible de lire ce fichier image.", "error");
-    };
-    reader.readAsDataURL(file);
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error("Le serveur a répondu avec le code " + response.status);
+      }
+      const blob = await response.blob();
+      if (!blob.type || !blob.type.startsWith("image/")) {
+        throw new Error("Ce lien ne semble pas pointer vers une image.");
+      }
+      const dataUrl = await readBlobAsDataUrl(blob);
+      useImage(dataUrl, url);
+    } catch (error) {
+      console.error(error);
+      setStatus(
+        statusEl,
+        "Impossible de récupérer cette image directement (le site bloque " +
+          "probablement les requêtes externes — restriction CORS). Astuce : " +
+          "ouvre l'image dans ton navigateur, fais clic droit → Copier l'image, " +
+          "puis colle-la juste en dessous (Ctrl+V).",
+        "error"
+      );
+    } finally {
+      urlBtn.disabled = false;
+    }
   });
 
+  // ------------------------------------------------------------------
+  // Source 3 — copier-coller depuis le presse-papiers
+  //
+  // Couvre à la fois "image existante" (copiée depuis l'Explorateur/Finder
+  // ou une autre appli) et "image trouvée sur internet" (copiée depuis le
+  // navigateur) : c'est souvent la méthode la plus fiable des trois.
+  // ------------------------------------------------------------------
+  pasteZone.addEventListener("paste", async (event) => {
+    const items = (event.clipboardData && event.clipboardData.items) || [];
+    let imageItem = null;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.indexOf("image/") === 0) {
+        imageItem = items[i];
+        break;
+      }
+    }
+
+    if (!imageItem) {
+      setStatus(
+        statusEl,
+        "Le presse-papiers ne contient pas d'image. Copie une image (clic droit → Copier l'image) puis recolle ici.",
+        "error"
+      );
+      return;
+    }
+
+    event.preventDefault();
+    const blob = imageItem.getAsFile();
+    try {
+      const dataUrl = await readBlobAsDataUrl(blob);
+      useImage(dataUrl, "Image collée depuis le presse-papiers");
+    } catch (e) {
+      setStatus(statusEl, "Impossible de lire l'image collée.", "error");
+    }
+  });
+
+  // Petit confort : un clic sur la zone la met au focus, prête à recevoir Ctrl+V
+  pasteZone.addEventListener("click", () => pasteZone.focus());
+
+  // ------------------------------------------------------------------
+  // Bouton "Remplir" — commun aux trois sources d'image ci-dessus
+  // ------------------------------------------------------------------
   applyBtn.addEventListener("click", async () => {
     if (!selectedImageBase64) {
       setStatus(statusEl, "Choisis d'abord une image.", "error");
