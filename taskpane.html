@@ -75,6 +75,59 @@
     </section>
 
     <!--
+      ===========================================================
+      OUTIL 2 — Fond sombre & palette de couleurs
+      ===========================================================
+      Deux sous-blocs :
+        (A) appliquer un fond uni sombre aux diapos
+        (B) appliquer une palette de 6 couleurs aux formes nommées
+            "accent 1".."accent 6" dans tout le diaporama — c'est
+            l'équivalent visuel de ta macro Theme_Colors : on ne peut
+            pas réécrire le thème PowerPoint depuis un complément JS
+            (lecture seule côté API), donc on applique directement
+            les couleurs aux formes du deck, ce qui donne le même
+            rendu final.
+    -->
+    <section class="tool" id="tool-dark-palette">
+      <h2>2. Fond sombre &amp; palette de couleurs</h2>
+
+      <h3 class="tool-subhead">Fond sombre</h3>
+      <p class="tool-help">
+        Choisis une couleur de fond et applique-la à la diapo actuelle ou
+        à tout le diaporama.
+      </p>
+      <div class="color-row">
+        <input type="color" id="dark-bg-color" value="#1a1a1a" />
+        <label class="checkbox-row" for="dark-bg-scope-all">
+          <input type="checkbox" id="dark-bg-scope-all" checked />
+          Appliquer à toutes les diapos
+        </label>
+      </div>
+      <button id="dark-bg-apply-btn" class="primary-btn">Appliquer le fond</button>
+      <p id="dark-bg-status" class="status" role="status" aria-live="polite"></p>
+
+      <hr class="tool-divider" />
+
+      <h3 class="tool-subhead">Palette « accent 1 » … « accent 6 »</h3>
+      <p class="tool-help">
+        Comme dans ta macro : nomme des formes <code>accent 1</code> à
+        <code>accent 6</code> sur tes diapos, choisis ici une couleur pour
+        chacune, puis applique — toutes les formes correspondantes du
+        diaporama sont mises à jour d'un coup.
+      </p>
+      <div class="accent-grid">
+        <label>Accent 1 <input type="color" id="accent-color-1" value="#4f46e5" /></label>
+        <label>Accent 2 <input type="color" id="accent-color-2" value="#0ea5e9" /></label>
+        <label>Accent 3 <input type="color" id="accent-color-3" value="#10b981" /></label>
+        <label>Accent 4 <input type="color" id="accent-color-4" value="#f59e0b" /></label>
+        <label>Accent 5 <input type="color" id="accent-color-5" value="#ef4444" /></label>
+        <label>Accent 6 <input type="color" id="accent-color-6" value="#8b5cf6" /></label>
+      </div>
+      <button id="apply-palette-btn" class="primary-btn">Appliquer la palette</button>
+      <p id="palette-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <!--
     Exemple pour un futur outil (à dupliquer/adapter) :
 
     <section class="tool" id="tool-mon-nouvel-outil">

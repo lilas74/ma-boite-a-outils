@@ -23,6 +23,7 @@ Office.onReady((info) => {
   document.getElementById("app").classList.remove("hidden");
 
   initShapeToImageTool();
+  initDarkPaletteTool();
 
   // >>> Prochain outil : appelle ici ta fonction d'init, ex :
   // initMonNouvelOutil();
@@ -241,6 +242,161 @@ function initShapeToImageTool() {
     }
   });
 }
+
+/* ==========================================================================
+ * OUTIL 2 — Fond sombre & palette de couleurs
+ *
+ * Important : l'API JS de PowerPoint ne permet PAS de réécrire le
+ * ThemeColorScheme (contrairement à ta macro VBA Theme_Colors, qui modifie
+ * pres.SlideMaster.Theme.ThemeColorScheme(...).RGB — cette propriété est en
+ * lecture seule côté complément). On obtient donc le même résultat visuel
+ * autrement :
+ *   (A) en posant un remplissage uni directement sur le fond des diapos
+ *       (slide.background.fill.setSolidFill, PowerPointApi 1.10+)
+ *   (B) en appliquant chaque couleur de la palette directement aux formes
+ *       nommées "accent 1".."accent 6" sur tout le diaporama — exactement
+ *       les formes que ta macro met à jour en plus du thème.
+ * ========================================================================== */
+function initDarkPaletteTool() {
+  // -- Fond sombre --
+  const darkColorInput = document.getElementById("dark-bg-color");
+  const darkScopeAll = document.getElementById("dark-bg-scope-all");
+  const darkApplyBtn = document.getElementById("dark-bg-apply-btn");
+  const darkStatus = document.getElementById("dark-bg-status");
+
+  // -- Palette accent 1-6 --
+  const accentInputs = [1, 2, 3, 4, 5, 6].map((i) =>
+    document.getElementById("accent-color-" + i)
+  );
+  const paletteApplyBtn = document.getElementById("apply-palette-btn");
+  const paletteStatus = document.getElementById("palette-status");
+
+  // ------------------------------------------------------------------
+  // (A) Fond sombre — diapo actuelle ou tout le diaporama
+  // ------------------------------------------------------------------
+  darkApplyBtn.addEventListener("click", async () => {
+    const hex = darkColorInput.value;
+    const applyToAll = darkScopeAll.checked;
+
+    darkApplyBtn.disabled = true;
+    setStatus(darkStatus, "Application du fond en cours…", "");
+
+    try {
+      let count = 0;
+      await PowerPoint.run(async (context) => {
+        const slides = applyToAll
+          ? context.presentation.slides
+          : context.presentation.getSelectedSlides();
+        slides.load("items");
+        await context.sync();
+
+        if (!slides.items || slides.items.length === 0) {
+          throw new Error("Aucune diapo à modifier (sélectionne une diapo dans le volet de gauche).");
+        }
+
+        slides.items.forEach((slide) => {
+          slide.background.fill.setSolidFill({ color: hex });
+        });
+        count = slides.items.length;
+
+        await context.sync();
+      });
+
+      setStatus(
+        darkStatus,
+        "✓ Fond appliqué à " + count + (count > 1 ? " diapos." : " diapo."),
+        "success"
+      );
+    } catch (error) {
+      console.error(error);
+      setStatus(
+        darkStatus,
+        "Erreur : " + (error && error.message ? error.message : error) +
+          " (nécessite une version récente de PowerPoint — Microsoft 365 à jour ou PowerPoint sur le web).",
+        "error"
+      );
+    } finally {
+      darkApplyBtn.disabled = false;
+    }
+  });
+
+  // ------------------------------------------------------------------
+  // (B) Palette — applique les 6 couleurs aux formes "accent 1".."accent 6"
+  // partout dans le diaporama (même principe de nommage que ta macro).
+  // ------------------------------------------------------------------
+
+  // Reconnaît "accent 1" … "accent 6", insensible à la casse, avec ou sans
+  // espace/tiret/underscore ("accent1", "accent_2", "Accent-3"…), sans
+  // confondre avec un nom qui contiendrait juste "accent" ailleurs.
+  function matchAccentIndex(shapeName) {
+    if (!shapeName) return 0;
+    const m = /^accent[\s_-]?([1-6])\b/i.exec(shapeName.trim());
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
+  paletteApplyBtn.addEventListener("click", async () => {
+    const colors = accentInputs.map((input) => input.value);
+
+    paletteApplyBtn.disabled = true;
+    setStatus(paletteStatus, "Application de la palette en cours…", "");
+
+    try {
+      let totalApplied = 0;
+
+      await PowerPoint.run(async (context) => {
+        const slides = context.presentation.slides;
+        slides.load("items");
+        await context.sync();
+
+        // On charge les formes de toutes les diapos en une seule passe
+        const allShapeCollections = slides.items.map((slide) => {
+          slide.shapes.load("items/name");
+          return slide.shapes;
+        });
+        await context.sync();
+
+        allShapeCollections.forEach((shapes) => {
+          shapes.items.forEach((shape) => {
+            const idx = matchAccentIndex(shape.name);
+            if (idx > 0) {
+              shape.fill.setSolidColor(colors[idx - 1]);
+              totalApplied++;
+            }
+          });
+        });
+
+        await context.sync();
+      });
+
+      if (totalApplied > 0) {
+        setStatus(
+          paletteStatus,
+          "✓ Palette appliquée à " + totalApplied +
+            " forme(s) nommée(s) « accent 1 » à « accent 6 ».",
+          "success"
+        );
+      } else {
+        setStatus(
+          paletteStatus,
+          "Aucune forme nommée « accent 1 » à « accent 6 » trouvée. " +
+            "Renomme tes formes de référence comme dans ta macro (clic droit sur la forme → " +
+            "volet Sélection, ou F2 dans le volet Sélection) puis réessaie.",
+          "error"
+        );
+      }
+    } catch (error) {
+      console.error(error);
+      setStatus(
+        paletteStatus,
+        "Erreur : " + (error && error.message ? error.message : error),
+        "error"
+      );
+    } finally {
+      paletteApplyBtn.disabled = false;
+    }
+  });
+}
+
 
 // Petite erreur dédiée pour distinguer "rien n'est sélectionné"
 // des erreurs techniques de l'API.
