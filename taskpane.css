@@ -30,6 +30,31 @@ body {
   color: #616161;
 }
 
+.header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.theme-toggle {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border: 1px solid #c8c8c8;
+  border-radius: 14px;
+  background: #fafafa;
+  color: #424242;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.theme-toggle:hover {
+  border-color: #6264a7;
+  background: #f3f3fb;
+}
+
 #app {
   padding: 12px 20px 24px;
 }
@@ -295,4 +320,118 @@ body {
   border-radius: 4px;
   cursor: pointer;
   background: none;
+}
+
+/* ==========================================================================
+ * Mode sombre du PANNEAU lui-même (pas des diapos — voir Outil 2 pour ça).
+ * Activé/désactivé par le bouton du header ; la classe "dark-theme" est
+ * posée sur <body> en JS et mémorisée dans localStorage.
+ * ========================================================================== */
+body.dark-theme {
+  background: #1e1e1e;
+  color: #e6e6e6;
+}
+
+body.dark-theme .header {
+  border-bottom-color: #3a3a3a;
+}
+
+body.dark-theme .subtitle {
+  color: #a3a3a3;
+}
+
+body.dark-theme .theme-toggle {
+  background: #2a2a2a;
+  border-color: #4a4a4a;
+  color: #e6e6e6;
+}
+
+body.dark-theme .theme-toggle:hover {
+  border-color: #8688d8;
+  background: #33335a;
+}
+
+body.dark-theme .tool {
+  border-color: #3a3a3a;
+  background: #262626;
+}
+
+body.dark-theme .tool-help,
+body.dark-theme .tool-subhead,
+body.dark-theme .checkbox-row,
+body.dark-theme .accent-grid label,
+body.dark-theme .image-preview span {
+  color: #cfcfcf;
+}
+
+body.dark-theme .tool-divider {
+  border-top-color: #3a3a3a;
+}
+
+body.dark-theme .file-picker,
+body.dark-theme .paste-zone,
+body.dark-theme .image-preview {
+  background: #2d2d2d;
+  border-color: #565656;
+  color: #cfcfcf;
+}
+
+body.dark-theme .file-picker:hover {
+  border-color: #8688d8;
+  background: #2f2f44;
+}
+
+body.dark-theme .paste-zone:focus {
+  border-color: #8688d8;
+  background: #2f2f44;
+  color: #f0f0f0;
+}
+
+body.dark-theme .url-row input[type="url"],
+body.dark-theme .color-row input[type="color"],
+body.dark-theme .accent-grid input[type="color"] {
+  background: #2d2d2d;
+  border-color: #565656;
+  color: #e6e6e6;
+}
+
+body.dark-theme .secondary-btn {
+  background: #2a2a2a;
+  border-color: #8688d8;
+  color: #b6b8f0;
+}
+
+body.dark-theme .secondary-btn:hover:not(:disabled) {
+  background: #33335a;
+}
+
+body.dark-theme .secondary-btn:disabled {
+  color: #6a6a6a;
+  border-color: #4a4a4a;
+}
+
+body.dark-theme .image-preview img {
+  border-color: #565656;
+  background: #1e1e1e;
+}
+
+body.dark-theme .or-separator {
+  color: #8a8a8a;
+}
+
+body.dark-theme .status {
+  color: #cfcfcf;
+}
+
+body.dark-theme .status.error {
+  color: #ff8a80;
+}
+
+body.dark-theme .status.success {
+  color: #7fe0ad;
+}
+
+body.dark-theme .primary-btn:disabled {
+  background: #4a4a4a;
+  color: #9a9a9a;
 }

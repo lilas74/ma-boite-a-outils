@@ -13,8 +13,17 @@
 </head>
 <body>
   <header class="header">
-    <h1>Ma Boîte à outils</h1>
-    <p class="subtitle">Outils perso pour tes présentations à l'étranger</p>
+    <div class="header-row">
+      <div>
+        <h1>Ma Boîte à outils</h1>
+        <p class="subtitle">Outils perso pour tes présentations à l'étranger</p>
+      </div>
+      <!-- Bascule clair/sombre du panneau lui-même (pas des diapos) -->
+      <button id="theme-toggle-btn" class="theme-toggle" type="button"
+              aria-label="Basculer entre thème clair et thème sombre du panneau">
+        🌙 Mode sombre
+      </button>
+    </div>
   </header>
 
   <main id="app" class="hidden">
@@ -110,10 +119,21 @@
 
       <h3 class="tool-subhead">Palette « accent 1 » … « accent 6 »</h3>
       <p class="tool-help">
-        Comme dans ta macro : nomme des formes <code>accent 1</code> à
-        <code>accent 6</code> sur tes diapos, choisis ici une couleur pour
-        chacune, puis applique — toutes les formes correspondantes du
-        diaporama sont mises à jour d'un coup.
+        ⚠️ <strong>Ce n'est pas l'équivalent de ta macro</strong> : Microsoft
+        ne permet à aucun complément (JS) de modifier les vraies couleurs de
+        thème PowerPoint — seule une macro VBA (désactivée chez toi) peut
+        écrire dans <code>ThemeColorScheme</code>. Pour changer le <em>vrai</em>
+        thème, passe par le menu natif :
+        <strong>Création → Variantes → Couleurs → Personnaliser les
+        couleurs</strong> (30 secondes, et toutes les formes liées au thème
+        suivent automatiquement).
+      </p>
+      <p class="tool-help">
+        Ce que cet outil fait, en complément : il applique directement les
+        couleurs choisies aux formes nommées <code>accent 1</code> à
+        <code>accent 6</code> partout dans le diaporama — pratique pour les
+        éléments qui ne suivent pas le thème (comme les rectangles de ta
+        macro).
       </p>
       <div class="accent-grid">
         <label>Accent 1 <input type="color" id="accent-color-1" value="#4f46e5" /></label>

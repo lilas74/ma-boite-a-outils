@@ -11,7 +11,50 @@
  * tout le bloc, renommer les IDs, et adapter la logique métier au milieu.
  * ========================================================================== */
 
+/* ==========================================================================
+ * Mode sombre du PANNEAU lui-même
+ *
+ * À ne pas confondre avec l'outil "Fond sombre" (qui change le fond des
+ * diapos) : ceci change juste l'apparence de ce volet de tâches, et se
+ * mémorise d'une session à l'autre via localStorage.
+ * ========================================================================== */
+const DARK_THEME_STORAGE_KEY = "maBoiteAOutils.panelTheme";
+
+function applyPanelTheme(isDark) {
+  document.body.classList.toggle("dark-theme", isDark);
+  const btn = document.getElementById("theme-toggle-btn");
+  if (btn) {
+    btn.textContent = isDark ? "☀️ Mode clair" : "🌙 Mode sombre";
+  }
+}
+
+function initPanelThemeToggle() {
+  const btn = document.getElementById("theme-toggle-btn");
+
+  let savedPreference = null;
+  try {
+    savedPreference = localStorage.getItem(DARK_THEME_STORAGE_KEY);
+  } catch (e) {
+    // Stockage indisponible (mode privé, restrictions du host…) — on ignore.
+  }
+  applyPanelTheme(savedPreference === "dark");
+
+  btn.addEventListener("click", () => {
+    const nowDark = !document.body.classList.contains("dark-theme");
+    applyPanelTheme(nowDark);
+    try {
+      localStorage.setItem(DARK_THEME_STORAGE_KEY, nowDark ? "dark" : "light");
+    } catch (e) {
+      // Pas grave si on ne peut pas mémoriser — le bouton reste fonctionnel.
+    }
+  });
+}
+
+
 Office.onReady((info) => {
+  // Le bouton de thème du panneau fonctionne même hors PowerPoint
+  initPanelThemeToggle();
+
   // Ce complément ne sert qu'à PowerPoint
   if (info.host !== Office.HostType.PowerPoint) {
     document.getElementById("load-message").textContent =
