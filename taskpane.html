@@ -117,7 +117,7 @@
 
       <hr class="tool-divider" />
 
-      <h3 class="tool-subhead">Palette de couleurs</h3>
+      <h3 class="tool-subhead">Palette de couleurs (par nom de forme)</h3>
       <p class="tool-help">
         ⚠️ Petite précision : Microsoft ne permet à aucun complément JS
         d'écrire dans les vraies couleurs de thème PowerPoint (seule une
@@ -128,37 +128,51 @@
         automatiquement).
       </p>
       <p class="tool-help">
-        Ce que fait cet outil : tu définis jusqu'à 6 couleurs ci-dessous,
-        puis tu <strong>sélectionnes une ou plusieurs formes</strong> sur le
-        diapo et cliques sur « Appliquer » à côté de la couleur voulue —
-        elle est posée directement sur la sélection. Aucun renommage requis.
+        Ce que fait cet outil — comme ta macro <strong>Theme_Colors</strong> :
+        tu donnes un <strong>nom</strong> et une couleur à chacune des 6
+        lignes ci-dessous (par défaut « Accent 1 » à « Accent 6 », mais tu
+        peux mettre n'importe quel nom — par ex. « Heading » si tu veux
+        recolorer toutes tes box ainsi nommées). Au clic sur « Appliquer »,
+        le complément parcourt <strong>tout le diaporama</strong> et
+        recolore automatiquement chaque forme dont le nom correspond
+        exactement (insensible à la casse) — pas besoin de les sélectionner
+        une par une.
       </p>
-      <div class="swatch-list">
-        <div class="swatch-row">
+      <p class="tool-help">
+        Astuce : pour profiter de cet outil, nomme tes formes via le volet
+        <strong>Accueil → Organiser → Volet Sélection</strong> (clic sur le
+        nom pour le modifier), ou laisse l'outil « Styles de texte »
+        ci-dessous le faire automatiquement pour les zones de texte.
+      </p>
+      <div class="palette-list">
+        <div class="palette-row">
+          <input type="text" id="palette-name-1" class="palette-name-input" value="Accent 1" placeholder="Nom de la forme" />
           <input type="color" id="palette-color-1" value="#4f46e5" />
-          <button class="secondary-btn swatch-apply-btn" data-index="1" type="button">Appliquer à la sélection</button>
         </div>
-        <div class="swatch-row">
+        <div class="palette-row">
+          <input type="text" id="palette-name-2" class="palette-name-input" value="Accent 2" placeholder="Nom de la forme" />
           <input type="color" id="palette-color-2" value="#0ea5e9" />
-          <button class="secondary-btn swatch-apply-btn" data-index="2" type="button">Appliquer à la sélection</button>
         </div>
-        <div class="swatch-row">
+        <div class="palette-row">
+          <input type="text" id="palette-name-3" class="palette-name-input" value="Accent 3" placeholder="Nom de la forme" />
           <input type="color" id="palette-color-3" value="#10b981" />
-          <button class="secondary-btn swatch-apply-btn" data-index="3" type="button">Appliquer à la sélection</button>
         </div>
-        <div class="swatch-row">
+        <div class="palette-row">
+          <input type="text" id="palette-name-4" class="palette-name-input" value="Accent 4" placeholder="Nom de la forme" />
           <input type="color" id="palette-color-4" value="#f59e0b" />
-          <button class="secondary-btn swatch-apply-btn" data-index="4" type="button">Appliquer à la sélection</button>
         </div>
-        <div class="swatch-row">
+        <div class="palette-row">
+          <input type="text" id="palette-name-5" class="palette-name-input" value="Accent 5" placeholder="Nom de la forme" />
           <input type="color" id="palette-color-5" value="#ef4444" />
-          <button class="secondary-btn swatch-apply-btn" data-index="5" type="button">Appliquer à la sélection</button>
         </div>
-        <div class="swatch-row">
+        <div class="palette-row">
+          <input type="text" id="palette-name-6" class="palette-name-input" value="Accent 6" placeholder="Nom de la forme" />
           <input type="color" id="palette-color-6" value="#8b5cf6" />
-          <button class="secondary-btn swatch-apply-btn" data-index="6" type="button">Appliquer à la sélection</button>
         </div>
       </div>
+      <button id="apply-palette-btn" class="primary-btn">
+        Appliquer à toutes les formes correspondantes (tout le diaporama)
+      </button>
       <p id="palette-status" class="status" role="status" aria-live="polite"></p>
     </section>
 
@@ -234,7 +248,21 @@
       <button id="apply-text-style-btn" class="primary-btn">
         Appliquer le style à la sélection (et renommer la forme)
       </button>
-      <p id="text-style-status" class="status" role="status" aria-live="polite"></p>
+
+      <hr class="tool-divider" />
+
+      <p class="tool-help">
+        Tu as déjà appliqué ce style à plusieurs zones (donc elles sont déjà
+        nommées « Title »/« Heading »/… grâce au bouton ci-dessus, ou tu les
+        as renommées toi-même) ? Le bouton suivant met à jour
+        <strong>d'un coup toutes les formes du diaporama</strong> qui portent
+        exactement le nom du style choisi — pratique pour changer le style
+        d'un coup sur toute la présentation, comme pour les cartes/box.
+      </p>
+      <button id="apply-text-style-bulk-btn" class="secondary-btn" type="button" style="width: 100%;">
+        Appliquer à toutes les formes nommées « <span id="text-style-bulk-name">Title</span> » (tout le diaporama)
+      </button>
+      <p id="text-style-bulk-status" class="status" role="status" aria-live="polite"></p>
     </section>
 
     <!--

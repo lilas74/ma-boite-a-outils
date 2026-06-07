@@ -299,8 +299,10 @@ function initShapeToImageTool() {
  *   (A) en posant un remplissage uni directement sur le fond des diapos
  *       (slide.background.fill.setSolidFill, PowerPointApi 1.10+)
  *   (B) en appliquant chaque couleur de la palette directement aux formes
- *       nommées "accent 1".."accent 6" sur tout le diaporama — exactement
- *       les formes que ta macro met à jour en plus du thème.
+ *       dont le NOM correspond (ex. "Accent 1".."Accent 6", ou tout autre
+ *       nom choisi) sur tout le diaporama — exactement comme ta macro
+ *       Theme_Colors le fait pour les formes qu'elle recolore en plus du
+ *       thème lui-même.
  * ========================================================================== */
 function initDarkPaletteTool() {
   // -- Fond sombre --
@@ -309,11 +311,13 @@ function initDarkPaletteTool() {
   const darkApplyBtn = document.getElementById("dark-bg-apply-btn");
   const darkStatus = document.getElementById("dark-bg-status");
 
-  // -- Palette : 6 couleurs, appliquées directement à la sélection courante --
-  const paletteInputs = [1, 2, 3, 4, 5, 6].map((i) =>
-    document.getElementById("palette-color-" + i)
-  );
-  const paletteApplyBtns = Array.from(document.querySelectorAll(".swatch-apply-btn"));
+  // -- Palette : 6 lignes (nom de forme + couleur), appliquées par nom
+  // à toutes les formes correspondantes dans tout le diaporama --
+  const paletteRows = [1, 2, 3, 4, 5, 6].map((i) => ({
+    nameInput: document.getElementById("palette-name-" + i),
+    colorInput: document.getElementById("palette-color-" + i),
+  }));
+  const paletteApplyBtn = document.getElementById("apply-palette-btn");
   const paletteStatus = document.getElementById("palette-status");
 
   // ------------------------------------------------------------------
@@ -366,62 +370,95 @@ function initDarkPaletteTool() {
   });
 
   // ------------------------------------------------------------------
-  // (B) Palette — applique directement la couleur choisie aux formes
-  // actuellement sélectionnées dans le diaporama. Aucun renommage requis :
-  // on agit sur la sélection courante, comme un pot de peinture.
+  // (B) Palette par nom — parcourt TOUT le diaporama et recolore chaque
+  // forme dont le nom correspond exactement (insensible à la casse/espaces)
+  // à l'un des noms définis ci-dessus. Reproduit le principe de ta macro
+  // Theme_Colors (qui ciblait des formes nommées par convention), sans
+  // exiger de sélection manuelle.
   // ------------------------------------------------------------------
-  paletteApplyBtns.forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const idx = parseInt(btn.getAttribute("data-index"), 10);
-      const hex = paletteInputs[idx - 1].value;
+  paletteApplyBtn.addEventListener("click", async () => {
+    // On ne garde que les lignes dont le nom n'est pas vide.
+    const targets = paletteRows
+      .map((row) => ({
+        name: row.nameInput.value.trim(),
+        hex: row.colorInput.value,
+      }))
+      .filter((row) => row.name.length > 0);
 
-      paletteApplyBtns.forEach((b) => (b.disabled = true));
-      setStatus(paletteStatus, "Application de la couleur à la sélection…", "");
+    if (targets.length === 0) {
+      setStatus(
+        paletteStatus,
+        "Donne au moins un nom de forme à l'une des lignes ci-dessus.",
+        "error"
+      );
+      return;
+    }
 
-      try {
-        let count = 0;
+    // Recherche insensible à la casse et aux espaces superflus.
+    const targetsByLowerName = new Map(
+      targets.map((row) => [row.name.toLowerCase(), row.hex])
+    );
 
-        await PowerPoint.run(async (context) => {
-          const shapes = context.presentation.getSelectedShapes();
-          shapes.load("items");
-          await context.sync();
+    paletteApplyBtn.disabled = true;
+    setStatus(paletteStatus, "Recherche et coloration des formes dans tout le diaporama…", "");
 
-          if (!shapes.items || shapes.items.length === 0) {
-            throw new NoShapeSelectedError();
-          }
+    try {
+      let matchedCount = 0;
+      const matchedNames = new Set();
 
-          shapes.items.forEach((shape) => {
-            shape.fill.setSolidColor(hex);
+      await PowerPoint.run(async (context) => {
+        const slides = context.presentation.slides;
+        slides.load("items");
+        await context.sync();
+
+        if (!slides.items || slides.items.length === 0) {
+          throw new Error("Le diaporama ne contient aucune diapo.");
+        }
+
+        slides.items.forEach((slide) => slide.shapes.load("items/name"));
+        await context.sync();
+
+        slides.items.forEach((slide) => {
+          slide.shapes.items.forEach((shape) => {
+            const shapeName = (shape.name || "").trim().toLowerCase();
+            if (targetsByLowerName.has(shapeName)) {
+              shape.fill.setSolidColor(targetsByLowerName.get(shapeName));
+              matchedCount++;
+              matchedNames.add(shapeName);
+            }
           });
-          count = shapes.items.length;
-
-          await context.sync();
         });
 
+        await context.sync();
+      });
+
+      if (matchedCount === 0) {
         setStatus(
           paletteStatus,
-          "✓ Couleur appliquée à " + count + (count > 1 ? " formes." : " forme."),
+          "Aucune forme ne porte l'un de ces noms dans le diaporama. Vérifie " +
+            "l'orthographe exacte (volet Accueil → Organiser → Volet Sélection), " +
+            "ou utilise d'abord l'outil « Styles de texte » qui nomme automatiquement " +
+            "les zones de texte.",
+          "error"
+        );
+      } else {
+        setStatus(
+          paletteStatus,
+          "✓ " + matchedCount + (matchedCount > 1 ? " formes recolorées" : " forme recolorée") +
+            " (noms reconnus : " + Array.from(matchedNames).join(", ") + ").",
           "success"
         );
-      } catch (error) {
-        if (error instanceof NoShapeSelectedError) {
-          setStatus(
-            paletteStatus,
-            "Sélectionne une ou plusieurs formes sur le diapo, puis clique à nouveau sur « Appliquer ».",
-            "error"
-          );
-        } else {
-          console.error(error);
-          setStatus(
-            paletteStatus,
-            "Erreur : " + (error && error.message ? error.message : error),
-            "error"
-          );
-        }
-      } finally {
-        paletteApplyBtns.forEach((b) => (b.disabled = false));
       }
-    });
+    } catch (error) {
+      console.error(error);
+      setStatus(
+        paletteStatus,
+        "Erreur : " + (error && error.message ? error.message : error),
+        "error"
+      );
+    } finally {
+      paletteApplyBtn.disabled = false;
+    }
   });
 }
 
@@ -460,6 +497,9 @@ function initTextStylesTool() {
   const smallCapsInput = document.getElementById("text-style-smallcaps");
   const applyBtn = document.getElementById("apply-text-style-btn");
   const statusEl = document.getElementById("text-style-status");
+  const bulkApplyBtn = document.getElementById("apply-text-style-bulk-btn");
+  const bulkNameLabel = document.getElementById("text-style-bulk-name");
+  const bulkStatusEl = document.getElementById("text-style-bulk-status");
 
   // Quand on change de style, on précharge ses réglages par défaut —
   // l'utilisateur peut ensuite les ajuster avant d'appliquer.
@@ -474,17 +514,34 @@ function initTextStylesTool() {
     smallCapsInput.checked = preset.smallCaps;
   }
 
-  styleSelect.addEventListener("change", () => loadPreset(styleSelect.value));
+  // Lit les réglages actuellement affichés dans le formulaire — utilisé à
+  // la fois par "Appliquer à la sélection" et par "Appliquer à toutes les
+  // formes nommées …", pour rester cohérent avec ce que l'utilisateur voit.
+  function readFormStyle() {
+    return {
+      fontName: fontInput.value.trim() || "Calibri",
+      fontSize: parseFloat(sizeInput.value) || 18,
+      hexColor: colorInput.value,
+      isBold: boldInput.checked,
+      isItalic: italicInput.checked,
+      isSmallCaps: smallCapsInput.checked,
+    };
+  }
+
+  function updateBulkButtonLabel() {
+    bulkNameLabel.textContent = styleSelect.value;
+  }
+
+  styleSelect.addEventListener("change", () => {
+    loadPreset(styleSelect.value);
+    updateBulkButtonLabel();
+  });
   loadPreset(styleSelect.value); // préremplit avec "Title" au chargement
+  updateBulkButtonLabel();
 
   applyBtn.addEventListener("click", async () => {
     const styleName = styleSelect.value;
-    const fontName = fontInput.value.trim() || "Calibri";
-    const fontSize = parseFloat(sizeInput.value) || 18;
-    const hexColor = colorInput.value;
-    const isBold = boldInput.checked;
-    const isItalic = italicInput.checked;
-    const isSmallCaps = smallCapsInput.checked;
+    const { fontName, fontSize, hexColor, isBold, isItalic, isSmallCaps } = readFormStyle();
 
     applyBtn.disabled = true;
     setStatus(statusEl, "Application du style en cours…", "");
@@ -544,6 +601,89 @@ function initTextStylesTool() {
       }
     } finally {
       applyBtn.disabled = false;
+    }
+  });
+
+  // ------------------------------------------------------------------
+  // Bouton "Appliquer à toutes les formes nommées « X »" — parcourt TOUT
+  // le diaporama et met à jour chaque forme dont le nom correspond
+  // exactement (insensible à la casse/espaces) au style choisi. Comme pour
+  // le card style, c'est un "appliquer en masse" — utile une fois que tes
+  // zones sont déjà nommées "Title"/"Heading"/… (via le bouton ci-dessus,
+  // ou manuellement dans le volet Sélection).
+  // ------------------------------------------------------------------
+  bulkApplyBtn.addEventListener("click", async () => {
+    const styleName = styleSelect.value;
+    const targetName = styleName.trim().toLowerCase();
+    const { fontName, fontSize, hexColor, isBold, isItalic, isSmallCaps } = readFormStyle();
+
+    bulkApplyBtn.disabled = true;
+    setStatus(
+      bulkStatusEl,
+      "Recherche des formes nommées « " + styleName + " » dans tout le diaporama…",
+      ""
+    );
+
+    try {
+      let count = 0;
+
+      await PowerPoint.run(async (context) => {
+        const slides = context.presentation.slides;
+        slides.load("items");
+        await context.sync();
+
+        if (!slides.items || slides.items.length === 0) {
+          throw new Error("Le diaporama ne contient aucune diapo.");
+        }
+
+        slides.items.forEach((slide) => slide.shapes.load("items/name"));
+        await context.sync();
+
+        slides.items.forEach((slide) => {
+          slide.shapes.items.forEach((shape) => {
+            const shapeName = (shape.name || "").trim().toLowerCase();
+            if (shapeName === targetName) {
+              const textRange = shape.textFrame.textRange;
+              textRange.font.name = fontName;
+              textRange.font.size = fontSize;
+              textRange.font.color = hexColor;
+              textRange.font.bold = isBold;
+              textRange.font.italic = isItalic;
+              textRange.font.smallCaps = isSmallCaps;
+              count++;
+            }
+          });
+        });
+
+        await context.sync();
+      });
+
+      if (count === 0) {
+        setStatus(
+          bulkStatusEl,
+          "Aucune forme ne s'appelle « " + styleName + " » dans ce diaporama. " +
+            "Applique d'abord le style à une sélection (bouton ci-dessus) pour " +
+            "que la forme soit renommée automatiquement, ou renomme-la toi-même " +
+            "dans le volet Accueil → Organiser → Volet Sélection.",
+          "error"
+        );
+      } else {
+        setStatus(
+          bulkStatusEl,
+          "✓ Style « " + styleName + " » appliqué à " + count +
+            (count > 1 ? " formes nommées ainsi." : " forme nommée ainsi."),
+          "success"
+        );
+      }
+    } catch (error) {
+      console.error(error);
+      setStatus(
+        bulkStatusEl,
+        "Erreur : " + (error && error.message ? error.message : error),
+        "error"
+      );
+    } finally {
+      bulkApplyBtn.disabled = false;
     }
   });
 }

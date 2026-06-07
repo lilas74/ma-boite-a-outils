@@ -296,20 +296,30 @@ body {
   cursor: pointer;
 }
 
-.swatch-list {
+.palette-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin-bottom: 12px;
 }
 
-.swatch-row {
+.palette-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
-.swatch-row input[type="color"] {
+.palette-row .palette-name-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid #c8c8c8;
+  border-radius: 4px;
+  font-size: 12.5px;
+  font-family: inherit;
+}
+
+.palette-row input[type="color"] {
   flex: 0 0 auto;
   width: 42px;
   height: 32px;
@@ -318,10 +328,6 @@ body {
   border-radius: 4px;
   cursor: pointer;
   background: none;
-}
-
-.swatch-row .swatch-apply-btn {
-  flex: 1;
 }
 
 /* ---- Outil 3 : Styles de texte ---- */
@@ -491,7 +497,8 @@ body.dark-theme .paste-zone:focus {
 
 body.dark-theme .url-row input[type="url"],
 body.dark-theme .color-row input[type="color"],
-body.dark-theme .swatch-row input[type="color"],
+body.dark-theme .palette-row input[type="color"],
+body.dark-theme .palette-row .palette-name-input,
 body.dark-theme .style-row select,
 body.dark-theme .style-grid input[type="text"],
 body.dark-theme .style-grid input[type="number"],
