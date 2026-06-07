@@ -268,7 +268,7 @@ function initShapeToImageTool() {
         "success"
       );
     } catch (error) {
-      if (error instanceof NoShapeSelectedError) {
+      if (isNoShapeSelectedError(error)) {
         setStatus(
           statusEl,
           "Sélectionne d'abord une ou plusieurs formes sur le diapo, puis réessaie.",
@@ -485,6 +485,9 @@ const TEXT_STYLE_PRESETS = {
   Heading: { font: "Calibri", size: 28, bold: true, italic: false, color: "#242424", smallCaps: false },
   Subheading: { font: "Calibri", size: 20, bold: false, italic: true, color: "#424242", smallCaps: false },
   Body: { font: "Calibri", size: 16, bold: false, italic: false, color: "#242424", smallCaps: false },
+  "Body Bold": { font: "Calibri", size: 16, bold: true, italic: false, color: "#242424", smallCaps: false },
+  Small: { font: "Calibri", size: 12, bold: false, italic: false, color: "#616161", smallCaps: false },
+  "Small Bold": { font: "Calibri", size: 12, bold: true, italic: false, color: "#616161", smallCaps: false },
 };
 
 function initTextStylesTool() {
@@ -580,14 +583,19 @@ function initTextStylesTool() {
       setStatus(
         statusEl,
         "✓ Style « " + styleName + " » appliqué et forme(s) renommée(s) (" +
-          count + (count > 1 ? " formes)." : " forme)."),
+          count + (count > 1 ? " formes). " : " forme). ") +
+          "Tu peux ajuster les réglages et cliquer à nouveau pour réappliquer — " +
+          "reclique simplement sur la forme dans le diapo avant (PowerPoint " +
+          "désélectionne parfois après un renommage).",
         "success"
       );
     } catch (error) {
-      if (error instanceof NoShapeSelectedError) {
+      if (isNoShapeSelectedError(error)) {
         setStatus(
           statusEl,
-          "Sélectionne une zone de texte sur le diapo, puis clique à nouveau sur « Appliquer ».",
+          "Aucune forme sélectionnée pour le moment — reclique sur ta zone de texte " +
+            "dans le diapo (le renommage automatique peut désélectionner la forme), " +
+            "puis clique à nouveau sur « Appliquer ».",
           "error"
         );
       } else {
@@ -776,7 +784,7 @@ function initCardStylesTool() {
         "success"
       );
     } catch (error) {
-      if (error instanceof NoShapeSelectedError) {
+      if (isNoShapeSelectedError(error)) {
         setStatus(
           statusEl,
           "Sélectionne d'abord la forme « modèle » dont tu veux copier la mise en forme.",
@@ -851,7 +859,7 @@ function initCardStylesTool() {
         "success"
       );
     } catch (error) {
-      if (error instanceof NoShapeSelectedError) {
+      if (isNoShapeSelectedError(error)) {
         setStatus(
           statusEl,
           "Sélectionne une ou plusieurs formes à mettre à jour, puis clique à nouveau sur « Appliquer ».",
@@ -879,6 +887,17 @@ function NoShapeSelectedError() {
   this.message = "Aucune forme sélectionnée";
 }
 NoShapeSelectedError.prototype = Object.create(Error.prototype);
+
+// Vérifie si une erreur attrapée est bien notre NoShapeSelectedError — en
+// passant aussi par error.name, car Office.js peut parfois envelopper les
+// erreurs jetées dans PowerPoint.run() dans son propre type, ce qui casse
+// un simple "instanceof".
+function isNoShapeSelectedError(error) {
+  return (
+    error instanceof NoShapeSelectedError ||
+    (error && error.name === "NoShapeSelectedError")
+  );
+}
 
 
 /* ==========================================================================
