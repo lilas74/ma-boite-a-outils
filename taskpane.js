@@ -67,6 +67,8 @@ Office.onReady((info) => {
 
   initShapeToImageTool();
   initDarkPaletteTool();
+  initTextStylesTool();
+  initCardStylesTool();
 
   // >>> Prochain outil : appelle ici ta fonction d'init, ex :
   // initMonNouvelOutil();
@@ -307,11 +309,11 @@ function initDarkPaletteTool() {
   const darkApplyBtn = document.getElementById("dark-bg-apply-btn");
   const darkStatus = document.getElementById("dark-bg-status");
 
-  // -- Palette accent 1-6 --
-  const accentInputs = [1, 2, 3, 4, 5, 6].map((i) =>
-    document.getElementById("accent-color-" + i)
+  // -- Palette : 6 couleurs, appliquées directement à la sélection courante --
+  const paletteInputs = [1, 2, 3, 4, 5, 6].map((i) =>
+    document.getElementById("palette-color-" + i)
   );
-  const paletteApplyBtn = document.getElementById("apply-palette-btn");
+  const paletteApplyBtns = Array.from(document.querySelectorAll(".swatch-apply-btn"));
   const paletteStatus = document.getElementById("palette-status");
 
   // ------------------------------------------------------------------
@@ -364,78 +366,367 @@ function initDarkPaletteTool() {
   });
 
   // ------------------------------------------------------------------
-  // (B) Palette — applique les 6 couleurs aux formes "accent 1".."accent 6"
-  // partout dans le diaporama (même principe de nommage que ta macro).
+  // (B) Palette — applique directement la couleur choisie aux formes
+  // actuellement sélectionnées dans le diaporama. Aucun renommage requis :
+  // on agit sur la sélection courante, comme un pot de peinture.
   // ------------------------------------------------------------------
+  paletteApplyBtns.forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const idx = parseInt(btn.getAttribute("data-index"), 10);
+      const hex = paletteInputs[idx - 1].value;
 
-  // Reconnaît "accent 1" … "accent 6", insensible à la casse, avec ou sans
-  // espace/tiret/underscore ("accent1", "accent_2", "Accent-3"…), sans
-  // confondre avec un nom qui contiendrait juste "accent" ailleurs.
-  function matchAccentIndex(shapeName) {
-    if (!shapeName) return 0;
-    const m = /^accent[\s_-]?([1-6])\b/i.exec(shapeName.trim());
-    return m ? parseInt(m[1], 10) : 0;
+      paletteApplyBtns.forEach((b) => (b.disabled = true));
+      setStatus(paletteStatus, "Application de la couleur à la sélection…", "");
+
+      try {
+        let count = 0;
+
+        await PowerPoint.run(async (context) => {
+          const shapes = context.presentation.getSelectedShapes();
+          shapes.load("items");
+          await context.sync();
+
+          if (!shapes.items || shapes.items.length === 0) {
+            throw new NoShapeSelectedError();
+          }
+
+          shapes.items.forEach((shape) => {
+            shape.fill.setSolidColor(hex);
+          });
+          count = shapes.items.length;
+
+          await context.sync();
+        });
+
+        setStatus(
+          paletteStatus,
+          "✓ Couleur appliquée à " + count + (count > 1 ? " formes." : " forme."),
+          "success"
+        );
+      } catch (error) {
+        if (error instanceof NoShapeSelectedError) {
+          setStatus(
+            paletteStatus,
+            "Sélectionne une ou plusieurs formes sur le diapo, puis clique à nouveau sur « Appliquer ».",
+            "error"
+          );
+        } else {
+          console.error(error);
+          setStatus(
+            paletteStatus,
+            "Erreur : " + (error && error.message ? error.message : error),
+            "error"
+          );
+        }
+      } finally {
+        paletteApplyBtns.forEach((b) => (b.disabled = false));
+      }
+    });
+  });
+}
+
+
+/* ==========================================================================
+ * OUTIL 3 — Styles de texte (Title / Heading / Subheading / Body)
+ * ==========================================================================
+ * Réglages par défaut par style — ce sont des points de départ, modifiables
+ * dans le panneau avant d'appliquer. Au clic sur "Appliquer", on pose la
+ * police/taille/gras/italique/couleur/petites-majuscules sur le texte de
+ * chaque forme sélectionnée, ET on renomme la forme selon le style — comme
+ * le faisait ta macro Text_Styles (qui nommait les zones "Title",
+ * "Heading", etc.).
+ *
+ * Limite plateforme confirmée : l'API PowerPoint JS n'expose pas
+ * l'interligne ni l'espacement des caractères en écriture — ni sur
+ * TextRange.font, ni sur TextRange.paragraphFormat (seuls
+ * bulletFormat / horizontalAlignment / indentLevel y sont exposés).
+ * Impossible donc de reproduire cette partie-là de la macro depuis un
+ * complément JS ; le menu natif Police/Paragraphe reste la solution.
+ * ========================================================================== */
+const TEXT_STYLE_PRESETS = {
+  Title: { font: "Calibri", size: 40, bold: true, italic: false, color: "#242424", smallCaps: false },
+  Heading: { font: "Calibri", size: 28, bold: true, italic: false, color: "#242424", smallCaps: false },
+  Subheading: { font: "Calibri", size: 20, bold: false, italic: true, color: "#424242", smallCaps: false },
+  Body: { font: "Calibri", size: 16, bold: false, italic: false, color: "#242424", smallCaps: false },
+};
+
+function initTextStylesTool() {
+  const styleSelect = document.getElementById("text-style-select");
+  const fontInput = document.getElementById("text-style-font");
+  const sizeInput = document.getElementById("text-style-size");
+  const colorInput = document.getElementById("text-style-color");
+  const boldInput = document.getElementById("text-style-bold");
+  const italicInput = document.getElementById("text-style-italic");
+  const smallCapsInput = document.getElementById("text-style-smallcaps");
+  const applyBtn = document.getElementById("apply-text-style-btn");
+  const statusEl = document.getElementById("text-style-status");
+
+  // Quand on change de style, on précharge ses réglages par défaut —
+  // l'utilisateur peut ensuite les ajuster avant d'appliquer.
+  function loadPreset(styleName) {
+    const preset = TEXT_STYLE_PRESETS[styleName];
+    if (!preset) return;
+    fontInput.value = preset.font;
+    sizeInput.value = preset.size;
+    colorInput.value = preset.color;
+    boldInput.checked = preset.bold;
+    italicInput.checked = preset.italic;
+    smallCapsInput.checked = preset.smallCaps;
   }
 
-  paletteApplyBtn.addEventListener("click", async () => {
-    const colors = accentInputs.map((input) => input.value);
+  styleSelect.addEventListener("change", () => loadPreset(styleSelect.value));
+  loadPreset(styleSelect.value); // préremplit avec "Title" au chargement
 
-    paletteApplyBtn.disabled = true;
-    setStatus(paletteStatus, "Application de la palette en cours…", "");
+  applyBtn.addEventListener("click", async () => {
+    const styleName = styleSelect.value;
+    const fontName = fontInput.value.trim() || "Calibri";
+    const fontSize = parseFloat(sizeInput.value) || 18;
+    const hexColor = colorInput.value;
+    const isBold = boldInput.checked;
+    const isItalic = italicInput.checked;
+    const isSmallCaps = smallCapsInput.checked;
+
+    applyBtn.disabled = true;
+    setStatus(statusEl, "Application du style en cours…", "");
 
     try {
-      let totalApplied = 0;
+      let count = 0;
 
       await PowerPoint.run(async (context) => {
-        const slides = context.presentation.slides;
-        slides.load("items");
+        const shapes = context.presentation.getSelectedShapes();
+        shapes.load("items");
         await context.sync();
 
-        // On charge les formes de toutes les diapos en une seule passe
-        const allShapeCollections = slides.items.map((slide) => {
-          slide.shapes.load("items/name");
-          return slide.shapes;
-        });
-        await context.sync();
+        if (!shapes.items || shapes.items.length === 0) {
+          throw new NoShapeSelectedError();
+        }
 
-        allShapeCollections.forEach((shapes) => {
-          shapes.items.forEach((shape) => {
-            const idx = matchAccentIndex(shape.name);
-            if (idx > 0) {
-              shape.fill.setSolidColor(colors[idx - 1]);
-              totalApplied++;
-            }
-          });
+        shapes.items.forEach((shape) => {
+          const textRange = shape.textFrame.textRange;
+          textRange.font.name = fontName;
+          textRange.font.size = fontSize;
+          textRange.font.color = hexColor;
+          textRange.font.bold = isBold;
+          textRange.font.italic = isItalic;
+          textRange.font.smallCaps = isSmallCaps;
+
+          // Renomme la forme selon le style choisi — pratique pour
+          // s'y retrouver dans le volet Sélection, et pour réutiliser
+          // les autres outils qui pourraient un jour cibler ces noms.
+          shape.name = styleName;
         });
+        count = shapes.items.length;
 
         await context.sync();
       });
 
-      if (totalApplied > 0) {
+      setStatus(
+        statusEl,
+        "✓ Style « " + styleName + " » appliqué et forme(s) renommée(s) (" +
+          count + (count > 1 ? " formes)." : " forme)."),
+        "success"
+      );
+    } catch (error) {
+      if (error instanceof NoShapeSelectedError) {
         setStatus(
-          paletteStatus,
-          "✓ Palette appliquée à " + totalApplied +
-            " forme(s) nommée(s) « accent 1 » à « accent 6 ».",
-          "success"
+          statusEl,
+          "Sélectionne une zone de texte sur le diapo, puis clique à nouveau sur « Appliquer ».",
+          "error"
         );
       } else {
+        console.error(error);
         setStatus(
-          paletteStatus,
-          "Aucune forme nommée « accent 1 » à « accent 6 » trouvée. " +
-            "Renomme tes formes de référence comme dans ta macro (clic droit sur la forme → " +
-            "volet Sélection, ou F2 dans le volet Sélection) puis réessaie.",
+          statusEl,
+          "Erreur : " + (error && error.message ? error.message : error) +
+            " (vérifie que la sélection contient bien une zone de texte).",
           "error"
         );
       }
-    } catch (error) {
-      console.error(error);
-      setStatus(
-        paletteStatus,
-        "Erreur : " + (error && error.message ? error.message : error),
-        "error"
-      );
     } finally {
-      paletteApplyBtn.disabled = false;
+      applyBtn.disabled = false;
+    }
+  });
+}
+
+
+/* ==========================================================================
+ * OUTIL 4 — Styles de cartes / box (copier remplissage + contour)
+ * ==========================================================================
+ * Fonctionne en deux temps, comme un pot de peinture :
+ *   1. "Récupérer" lit fill.foregroundColor/transparency et
+ *      lineFormat.color/weight/dashStyle/style/visible/transparency
+ *      sur LA forme de référence sélectionnée, et les garde dans une
+ *      variable JS le temps de la session du volet.
+ *   2. "Appliquer" repose ces mêmes valeurs sur chaque forme actuellement
+ *      sélectionnée via shape.fill.setSolidColor(...) et shape.lineFormat.
+ *
+ * Pas d'équivalent Office.js au Pick Up/Apply Style natif (confirmé) —
+ * on copie donc les propriétés une à une. L'ombre portée n'est pas
+ * exposée par l'API PowerPoint JS : impossible de la copier ici.
+ * ========================================================================== */
+function initCardStylesTool() {
+  const captureBtn = document.getElementById("capture-card-style-btn");
+  const summaryEl = document.getElementById("card-style-capture-summary");
+  const applyBtn = document.getElementById("apply-card-style-btn");
+  const statusEl = document.getElementById("card-style-status");
+
+  // Le "presse-papiers de style" — vide tant que rien n'a été récupéré.
+  let capturedStyle = null;
+
+  function describeCapturedStyle(style) {
+    const fillDesc = style.fillType === "NoFill"
+      ? "aucun"
+      : (style.fillColor || "—") + " (transparence " + Math.round(style.fillTransparency * 100) + " %)";
+    const lineDesc = style.lineVisible === false
+      ? "aucun"
+      : (style.lineColor || "—") + ", " + (style.lineWeight != null ? style.lineWeight + " pt" : "—") +
+        ", " + (style.lineDashStyle || "Solid") + ", " + (style.lineStyle || "Single");
+
+    summaryEl.innerHTML =
+      "<strong>Style récupéré</strong><br/>" +
+      "Remplissage : " +
+      (style.fillColor ? "<span class=\"swatch-dot\" style=\"background:" + style.fillColor + ";\"></span>" : "") +
+      fillDesc + "<br/>" +
+      "Contour : " +
+      (style.lineColor ? "<span class=\"swatch-dot\" style=\"background:" + style.lineColor + ";\"></span>" : "") +
+      lineDesc;
+    summaryEl.classList.remove("hidden");
+  }
+
+  captureBtn.addEventListener("click", async () => {
+    captureBtn.disabled = true;
+    setStatus(statusEl, "Lecture de la mise en forme…", "");
+
+    try {
+      let style = null;
+
+      await PowerPoint.run(async (context) => {
+        const shapes = context.presentation.getSelectedShapes();
+        shapes.load("items");
+        await context.sync();
+
+        if (!shapes.items || shapes.items.length === 0) {
+          throw new NoShapeSelectedError();
+        }
+
+        const reference = shapes.items[0];
+        reference.fill.load("type, foregroundColor, transparency");
+        reference.lineFormat.load("color, weight, dashStyle, style, visible, transparency");
+        await context.sync();
+
+        style = {
+          fillType: reference.fill.type,
+          fillColor: reference.fill.type === "NoFill" ? null : reference.fill.foregroundColor,
+          fillTransparency: reference.fill.transparency || 0,
+          lineVisible: reference.lineFormat.visible,
+          lineColor: reference.lineFormat.color,
+          lineWeight: reference.lineFormat.weight,
+          lineDashStyle: reference.lineFormat.dashStyle,
+          lineStyle: reference.lineFormat.style,
+          lineTransparency: reference.lineFormat.transparency || 0,
+        };
+      });
+
+      capturedStyle = style;
+      describeCapturedStyle(style);
+      applyBtn.disabled = false;
+      setStatus(
+        statusEl,
+        "✓ Style récupéré. Sélectionne maintenant les formes à mettre à jour, puis clique sur « Appliquer ».",
+        "success"
+      );
+    } catch (error) {
+      if (error instanceof NoShapeSelectedError) {
+        setStatus(
+          statusEl,
+          "Sélectionne d'abord la forme « modèle » dont tu veux copier la mise en forme.",
+          "error"
+        );
+      } else {
+        console.error(error);
+        setStatus(
+          statusEl,
+          "Erreur : " + (error && error.message ? error.message : error),
+          "error"
+        );
+      }
+    } finally {
+      captureBtn.disabled = false;
+    }
+  });
+
+  applyBtn.addEventListener("click", async () => {
+    if (!capturedStyle) return;
+
+    applyBtn.disabled = true;
+    setStatus(statusEl, "Application du style en cours…", "");
+
+    try {
+      let count = 0;
+
+      await PowerPoint.run(async (context) => {
+        const shapes = context.presentation.getSelectedShapes();
+        shapes.load("items");
+        await context.sync();
+
+        if (!shapes.items || shapes.items.length === 0) {
+          throw new NoShapeSelectedError();
+        }
+
+        shapes.items.forEach((shape) => {
+          // Remplissage
+          if (capturedStyle.fillType === "NoFill") {
+            shape.fill.clear();
+          } else if (capturedStyle.fillColor) {
+            shape.fill.setSolidColor(capturedStyle.fillColor);
+            shape.fill.transparency = capturedStyle.fillTransparency;
+          }
+
+          // Contour
+          shape.lineFormat.visible = capturedStyle.lineVisible;
+          if (capturedStyle.lineVisible !== false) {
+            if (capturedStyle.lineColor) {
+              shape.lineFormat.color = capturedStyle.lineColor;
+            }
+            if (capturedStyle.lineWeight != null) {
+              shape.lineFormat.weight = capturedStyle.lineWeight;
+            }
+            if (capturedStyle.lineDashStyle) {
+              shape.lineFormat.dashStyle = capturedStyle.lineDashStyle;
+            }
+            if (capturedStyle.lineStyle) {
+              shape.lineFormat.style = capturedStyle.lineStyle;
+            }
+            shape.lineFormat.transparency = capturedStyle.lineTransparency;
+          }
+        });
+        count = shapes.items.length;
+
+        await context.sync();
+      });
+
+      setStatus(
+        statusEl,
+        "✓ Style appliqué à " + count + (count > 1 ? " formes." : " forme."),
+        "success"
+      );
+    } catch (error) {
+      if (error instanceof NoShapeSelectedError) {
+        setStatus(
+          statusEl,
+          "Sélectionne une ou plusieurs formes à mettre à jour, puis clique à nouveau sur « Appliquer ».",
+          "error"
+        );
+      } else {
+        console.error(error);
+        setStatus(
+          statusEl,
+          "Erreur : " + (error && error.message ? error.message : error),
+          "error"
+        );
+      }
+    } finally {
+      applyBtn.disabled = false;
     }
   });
 }

@@ -24,7 +24,7 @@
   <DefaultLocale>fr-FR</DefaultLocale>
 
   <DisplayName DefaultValue="Ma Boîte à outils" />
-  <Description DefaultValue="Outils personnels pour PowerPoint : transformer une forme en zone d'image, appliquer un fond sombre et une palette de couleurs, et bien d'autres à venir." />
+  <Description DefaultValue="Outils personnels pour PowerPoint : transformer une forme en zone d'image, appliquer un fond sombre et une palette de couleurs, poser des styles de texte (Title/Heading/Subheading/Body) et copier la mise en forme entre formes (cartes/box)." />
   <IconUrl DefaultValue="https://lilas74.github.io/ma-boite-a-outils/assets/icon-32.png" />
   <HighResolutionIconUrl DefaultValue="https://lilas74.github.io/ma-boite-a-outils/assets/icon-80.png" />
   <SupportUrl DefaultValue="https://lilas74.github.io/ma-boite-a-outils/" />

@@ -296,30 +296,127 @@ body {
   cursor: pointer;
 }
 
-.accent-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px 16px;
+.swatch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin-bottom: 12px;
 }
 
-.accent-grid label {
+.swatch-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: 12.5px;
-  color: #424242;
-  gap: 8px;
+  gap: 12px;
 }
 
-.accent-grid input[type="color"] {
-  width: 38px;
-  height: 28px;
+.swatch-row input[type="color"] {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 32px;
   padding: 0;
   border: 1px solid #c8c8c8;
   border-radius: 4px;
   cursor: pointer;
   background: none;
+}
+
+.swatch-row .swatch-apply-btn {
+  flex: 1;
+}
+
+/* ---- Outil 3 : Styles de texte ---- */
+
+.style-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.style-row label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #424242;
+}
+
+.style-row select {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #c8c8c8;
+  border-radius: 4px;
+  font-size: 12.5px;
+  font-family: inherit;
+  background: #ffffff;
+  color: #242424;
+}
+
+.style-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.style-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #424242;
+}
+
+.style-grid input[type="text"],
+.style-grid input[type="number"] {
+  padding: 8px 9px;
+  border: 1px solid #c8c8c8;
+  border-radius: 4px;
+  font-size: 12.5px;
+  font-family: inherit;
+  width: 100%;
+}
+
+.style-grid input[type="color"] {
+  width: 100%;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #c8c8c8;
+  border-radius: 4px;
+  cursor: pointer;
+  background: none;
+}
+
+.style-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+/* ---- Outil 4 : Styles de cartes / box ---- */
+
+.captured-style {
+  margin: 8px 0 12px;
+  padding: 9px 11px;
+  border: 1px solid #e1e1e1;
+  border-radius: 4px;
+  background: #fafafa;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #424242;
+}
+
+.captured-style.hidden {
+  display: none !important;
+}
+
+.captured-style .swatch-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid #c8c8c8;
+  vertical-align: middle;
+  margin-right: 4px;
 }
 
 /* ==========================================================================
@@ -359,13 +456,18 @@ body.dark-theme .tool {
 body.dark-theme .tool-help,
 body.dark-theme .tool-subhead,
 body.dark-theme .checkbox-row,
-body.dark-theme .accent-grid label,
 body.dark-theme .image-preview span {
   color: #cfcfcf;
 }
 
 body.dark-theme .tool-divider {
   border-top-color: #3a3a3a;
+}
+
+body.dark-theme .captured-style {
+  background: #2d2d2d;
+  border-color: #565656;
+  color: #cfcfcf;
 }
 
 body.dark-theme .file-picker,
@@ -389,10 +491,19 @@ body.dark-theme .paste-zone:focus {
 
 body.dark-theme .url-row input[type="url"],
 body.dark-theme .color-row input[type="color"],
-body.dark-theme .accent-grid input[type="color"] {
+body.dark-theme .swatch-row input[type="color"],
+body.dark-theme .style-row select,
+body.dark-theme .style-grid input[type="text"],
+body.dark-theme .style-grid input[type="number"],
+body.dark-theme .style-grid input[type="color"] {
   background: #2d2d2d;
   border-color: #565656;
   color: #e6e6e6;
+}
+
+body.dark-theme .style-row label,
+body.dark-theme .style-grid label {
+  color: #cfcfcf;
 }
 
 body.dark-theme .secondary-btn {
